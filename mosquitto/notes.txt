@@ -1,0 +1,41 @@
+Mosquitto (Host PPA Setup)
+Production Mosquitto 2.x configuration (8k-10k devices, MQTT 5.0, TCP on 1883 and WebSockets on 8083).
+
+1. Install Mosquitto from PPA (Ubuntu)
+sudo apt-add-repository ppa:mosquitto-dev/mosquitto-ppa
+sudo apt update
+sudo apt install -y mosquitto mosquitto-clients
+
+2. Create Broker Users
+Create the password file and first user (-c creates a new file and overwrites any existing one):
+sudo mosquitto_passwd -c /etc/mosquitto/passwd <username>
+
+Add additional users later (omit -c so existing users are kept):
+sudo mosquitto_passwd /etc/mosquitto/passwd <another_username>
+
+Delete a user:
+sudo mosquitto_passwd -D /etc/mosquitto/passwd <username>
+
+3. Apply Configs and Start
+sudo bash apply.sh
+
+Installs:
+- /etc/mosquitto/conf.d/iot.conf
+- /etc/systemd/system/mosquitto.service.d/override.conf (LimitNOFILE=65536)
+- /etc/sysctl.d/99-mosquitto.conf (somaxconn=16384)
+Also sets root:mosquitto (0640) on /etc/mosquitto/passwd, reloads sysctl/systemd, and restarts Mosquitto.
+
+4. Verify
+systemctl status mosquitto --no-pager
+systemctl show mosquitto -p LimitNOFILE --value
+ss -tlnp | grep mosquitto
+
+Test authentication locally:
+mosquitto_pub -h 127.0.0.1 -p 1883 -u <username> -P <password> -t test/ping -m "ok"
+
+5. Firewall (UFW)
+- Port 1883 (TCP): allow only from your LAN or VPN subnet.
+- Port 8083 (WebSockets): restrict to localhost / Docker bridge so it is not exposed publicly.
+
+sudo ufw allow from <lan_or_vpn_cidr> to any port 1883 proto tcp
+sudo ufw allow in on docker0 to any port 8083 proto tcp

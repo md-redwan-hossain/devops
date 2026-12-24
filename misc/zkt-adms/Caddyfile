@@ -1,0 +1,23 @@
+(zkt_adms_server_config) {
+        @iclock {
+                path /iclock/*
+        }
+
+        handle @iclock {
+                request_body {
+                        max_size 64KB
+                }
+                reverse_proxy zkt_adms_server:8081 {
+                        import reverse_proxy_config
+                        header_up X-Forwarded-Proto {scheme}
+                }
+        }
+
+        handle {
+                respond 404
+        }
+}
+
+http://*.atd.example.com {
+        import zkt_adms_server_config
+}
